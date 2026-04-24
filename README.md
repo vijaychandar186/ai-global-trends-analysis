@@ -4,6 +4,8 @@ A research and data analysis project examining AI's structural impact across fiv
 
 The centrepiece is an interactive treemap of **342 US occupations** from the Bureau of Labor Statistics, augmented with LLM-generated AI exposure scores (0–10).
 
+This repo is inspired by [karpathy/jobs](https://github.com/karpathy/jobs).
+
 ---
 
 ## Research Domains
