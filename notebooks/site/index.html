@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="notebook" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Job Market Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Kalam:wght@300;400;700&family=Baloo+Thambi+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="global.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --font-architects-daughter: 'Architects Daughter';
+    --font-kalam: 'Kalam';
+    --font-baloo-thambi-2: 'Baloo Thambi 2';
+  }
+
+  /* ── Infobar: inline flex, pushes content left ── */
+  #infobar {
+    width: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: width 200ms ease-linear;
+    background-color: var(--sidebar);
+    color: var(--sidebar-foreground);
+  }
+  #infobar.open { width: 22rem; }
+
+  #infobar-inner {
+    width: 22rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 1px solid var(--sidebar-border);
+  }
+  #infobar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--sidebar-border);
+    flex-shrink: 0;
+  }
+  #infobar-title { font-size: 13px; font-weight: 600; color: var(--sidebar-foreground); }
+  #infobar-hint  { font-size: 10px; color: var(--muted-foreground); margin-top: 1px; }
+  #infobar-close {
+    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; border: none;
+    background: transparent; color: var(--muted-foreground);
+    cursor: pointer; transition: background 120ms, color 120ms; flex-shrink: 0;
+  }
+  #infobar-close:hover { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
+  #infobar-body { flex: 1; overflow-y: auto; padding: 0 16px 32px; }
+
+  .ib-section { padding: 14px 0; border-bottom: 1px solid var(--sidebar-border); }
+  .ib-section:last-child { border-bottom: none; }
+  .ib-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); margin-bottom: 6px; }
+  .ib-text  { font-size: 13px; line-height: 1.65; color: var(--sidebar-foreground); }
+  .ib-text + .ib-text { margin-top: 8px; }
+  .ib-text b  { font-weight: 600; }
+  .ib-text em { font-style: italic; }
+  .ib-text a  { text-decoration: underline; text-underline-offset: 2px; color: inherit; }
+  .ib-prompt {
+    margin-top: 8px; background: var(--muted); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 12px;
+    font-family: 'Courier New', monospace; font-size: 10px; line-height: 1.55;
+    color: var(--muted-foreground); max-height: 240px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-words;
+  }
+  .ib-summary { font-size: 12px; color: var(--muted-foreground); cursor: pointer; user-select: none; margin-top: 8px; }
+  .ib-summary:hover { color: var(--sidebar-foreground); }
+
+  #infoTrigger {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; border: none;
+    background: transparent; color: var(--muted-foreground);
+    cursor: pointer; transition: background 120ms, color 120ms; flex-shrink: 0;
+  }
+  #infoTrigger:hover, #infoTrigger.active { background: var(--muted); color: var(--foreground); }
+</style>
+</head>
+
+<!-- body: no scroll, full viewport height, flex column -->
+<body class="md:overflow-hidden md:h-dvh flex flex-col p-4 sm:p-6 lg:p-8">
+
+<!-- outer frame card: flex row (main + infobar side by side) -->
+<div class="md:flex-1 md:min-h-0 w-full max-w-[1440px] mx-auto flex rounded-2xl lg:rounded-3xl overflow-hidden bg-[var(--card)] ring-1 ring-inset ring-[var(--border)] shadow-[var(--shadow-2xl)]">
+
+  <!-- main area: padding shell around #wrapper -->
+  <div class="md:flex-1 min-w-0 p-2 lg:p-3 flex flex-col">
+    <div id="wrapper" class="md:flex-1 md:min-h-0 flex flex-col overflow-hidden rounded-xl ring-1 ring-[var(--border)] bg-[var(--background)]">
+    <div id="header" class="px-7 pt-5 pb-4 shrink-0">
+
+      <div class="mb-[18px] flex items-start gap-2">
+        <h1 class="text-[26px] font-bold tracking-[-0.02em] leading-tight flex-1">
+          US Job Market Visualizer
+        </h1>
+        <button id="infoTrigger" title="About this visualization (Ctrl+I)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8h.01M11 12h1v4h1"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-[14px] flex-wrap mb-[14px]">
+        <div class="flex flex-col gap-[5px]">
+          <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted-foreground)]">Layer</h3>
+          <div class="flex gap-1" id="colorToggle">
+            <button data-mode="outlook" class="px-[14px] py-[6px] text-[12px] font-medium border rounded cursor-pointer transition-all duration-150 bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]">BLS Outlook</button>
+            <button data-mode="pay" class="px-[14px] py-[6px] text-[12px] font-medium border rounded cursor-pointer transition-all duration-150 bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--muted)]">Median Pay</button>
+            <button data-mode="education" class="px-[14px] py-[6px] text-[12px] font-medium border rounded cursor-pointer transition-all duration-150 bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--muted)]">Education</button>
+            <button data-mode="exposure" class="px-[14px] py-[6px] text-[12px] font-medium border rounded cursor-pointer transition-all duration-150 bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--muted)]">Digital AI Exposure</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-[6px] text-[11px] text-[var(--muted-foreground)]">
+          <span id="legendLow">Declining</span>
+          <canvas id="gradientLegend" width="80" height="8" class="rounded-[2px]"></canvas>
+          <span id="legendHigh">Growing</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-x-7 gap-y-5 items-start mb-3">
+        <div class="flex flex-col gap-[5px]">
+          <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted-foreground)]">Total jobs</h3>
+          <div class="text-[32px] font-bold tracking-[-0.03em] leading-none" id="statTotalJobs">&mdash;</div>
+        </div>
+        <div class="flex flex-col gap-[5px]" id="block2"></div>
+        <div class="flex flex-col gap-[5px]" id="block3"></div>
+        <div class="flex flex-col gap-[5px]" id="block4"></div>
+        <div class="flex flex-col gap-[5px]" id="block5"></div>
+        <div class="flex flex-col gap-[5px]" id="block6"></div>
+        <div class="flex flex-col gap-[5px]" id="block7"></div>
+        <div class="flex flex-col gap-[5px]" id="block8"></div>
+      </div>
+
+    </div>
+    <canvas id="canvas" class="block"></canvas>
+    </div>
+  </div>
+
+  <!-- infobar: inline sibling, width transitions to push main content -->
+  <div id="infobar">
+    <div id="infobar-inner">
+      <div id="infobar-header">
+        <div>
+          <div id="infobar-title">About this visualization</div>
+          <div id="infobar-hint">Press Ctrl+I to toggle</div>
+        </div>
+        <button id="infobar-close" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="infobar-body">
+
+        <div class="ib-section">
+          <div class="ib-label">What it is</div>
+          <p class="ib-text">A map of the American labor market built from <a href="https://www.bls.gov/ooh/">Bureau of Labor Statistics</a> Occupational Outlook Handbook data. Each of the <b>342 tiles</b> represents a distinct occupation group. Tile <b>area</b> scales with current headcount — together the map covers roughly <b>143 million employed workers</b>. Tile <b>color</b> reflects the metric selected above. Click any tile to open its official BLS source page.</p>
+        </div>
+
+        <div class="ib-section">
+          <div class="ib-label">How to read it</div>
+          <p class="ib-text">Hover any tile to get a summary card showing median pay, employment count, 10-year growth outlook, typical education requirement, and — when the AI layer is active — an exposure score with the model's reasoning. Tiles within each occupational category are sorted by employment size.</p>
+          <p class="ib-text">The four color layers are: <b>BLS Outlook</b> (projected 10-year job growth rate), <b>Median Pay</b> (annual median wage), <b>Education</b> (typical entry-level credential required), and <b>Digital AI Exposure</b> (an LLM-generated estimate of how much current AI is reshaping the occupation).</p>
+        </div>
+
+        <div class="ib-section">
+          <div class="ib-label">Custom scoring pipeline</div>
+          <p class="ib-text">The AI Exposure layer was produced by feeding each occupation's full BLS description into a language model along with a calibrated scoring rubric. The model returns a 0–10 score and a short rationale.</p>
+          <p class="ib-text">The pipeline is general-purpose — swap in a different prompt and rerun to generate an entirely new coloring. Other lenses: physical robotics exposure, offshoring susceptibility, climate transition risk, or anything else you can define as a scoring prompt.</p>
+          <details style="margin-top:8px;">
+            <summary class="ib-summary">View the AI Exposure scoring prompt</summary>
+            <div class="ib-prompt">You are an expert analyst evaluating how exposed different occupations are to AI. You will be given a detailed description of an occupation from the Bureau of Labor Statistics.
+
+Rate the occupation's overall AI Exposure on a scale from 0 to 10.
+
+AI Exposure measures: how much will AI reshape this occupation? Consider both direct effects (AI automating tasks currently done by humans) and indirect effects (AI making each worker so productive that fewer are needed).
+
+A key signal is whether the job's work product is fundamentally digital. If the job can be done entirely from a home office on a computer — writing, coding, analyzing, communicating — then AI exposure is inherently high (7+), because AI capabilities in digital domains are advancing rapidly.
+
+Use these anchors:
+
+- 0–1: Minimal. Almost entirely physical or real-time human presence. Examples: roofer, landscaper.
+- 2–3: Low. Mostly physical; AI touches only peripheral tasks. Examples: electrician, firefighter.
+- 4–5: Moderate. Mix of physical and knowledge work. Examples: nurse, police officer.
+- 6–7: High. Predominantly knowledge work; AI tools already useful. Examples: teacher, accountant.
+- 8–9: Very high. Almost entirely digital. Examples: software developer, data analyst, paralegal.
+- 10: Maximum. Routine information processing, fully digital. Examples: data entry clerk, telemarketer.
+
+Respond with ONLY:
+{"exposure": &lt;0-10&gt;, "rationale": "&lt;2-3 sentences&gt;"}</div>
+          </details>
+        </div>
+
+        <div class="ib-section">
+          <div class="ib-label">On interpreting AI Exposure scores</div>
+          <p class="ib-text">These are heuristic estimates from a language model, not peer-reviewed forecasts. A high score reflects how much AI is actively reshaping the day-to-day nature of that work — it says nothing definitive about whether total employment will grow or shrink.</p>
+          <p class="ib-text">Software developers score near the top because AI is changing how code gets written; that does not mean fewer developers will be hired. The scores omit demand-side dynamics, wage effects, regulatory constraints, and societal preferences for human judgment. Treat them as directional signals, not verdicts.</p>
+        </div>
+
+        <div class="ib-section">
+          <div class="ib-label">Data source</div>
+          <p class="ib-text">Employment figures, median wages, growth projections, and education requirements are drawn from the BLS Occupational Outlook Handbook. AI Exposure scores are model-generated. This tool is not affiliated with or endorsed by the Bureau of Labor Statistics.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- tooltip -->
+<div id="tooltip" class="fixed pointer-events-none bg-[var(--card)] border border-[var(--border)] rounded-lg px-4 py-3 text-[13px] leading-[1.5] max-w-[340px] z-20 shadow-[var(--shadow-xl)]" style="opacity:0;transition:opacity 0.12s;">
+  <div class="tt-title font-semibold text-[14px] mb-[6px] text-[var(--foreground)]"></div>
+  <div class="tt-exposure text-[12px] mb-2"></div>
+  <div class="tt-stats grid grid-cols-2 gap-x-3 gap-y-[2px] text-[12px]"></div>
+  <div class="tt-rationale text-[11px] text-[var(--muted-foreground)] mt-2 leading-[1.4] border-t border-[var(--border)] pt-2"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
