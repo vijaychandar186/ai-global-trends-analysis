@@ -21,6 +21,7 @@
 				"ms-toolsai.jupyter",
 				"Google.colab",
 				"tamasfe.even-better-toml",
+				"charliermarsh.ruff",
 				"Anthropic.claude-code"
 			]
 		}
